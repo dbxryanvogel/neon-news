@@ -6,21 +6,23 @@ import { useEffect, useRef } from 'react'
 import { PostFilters } from '@/lib/api/query-keys'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/api/query-keys'
-import { fetchPosts } from '@/lib/api/client'
+import { PaginatedResponse, Post } from '@/lib/types/api'
 
 interface PostsListProps {
   filters?: PostFilters
+  placeholderData?: PaginatedResponse<Post>
 }
 
-export function PostsList({ filters = {} }: PostsListProps) {
+export function PostsList({ filters = {}, placeholderData }: PostsListProps) {
   const queryClient = useQueryClient()
+  
   const {
     data,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
     status,
-  } = usePosts(filters)
+  } = usePosts(filters, { placeholderData })
 
   const loadMoreRef = useRef<HTMLDivElement>(null)
   const prefetchingRef = useRef(false)
@@ -94,7 +96,8 @@ export function PostsList({ filters = {} }: PostsListProps) {
     }
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
 
-  if (status === 'pending') {
+  // Show loading only if we don't have data
+  if (!data?.pages?.length) {
     return (
       <div className="bg-card">
         {Array.from({ length: 10 }).map((_, i) => (

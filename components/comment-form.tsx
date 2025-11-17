@@ -32,11 +32,35 @@ export function CommentForm({ postId, parentId, onSuccess }: CommentFormProps) {
     )
   }
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Submit on Cmd/Ctrl + Enter
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      if (text.trim() && !createComment.isPending) {
+        // Trigger submit by calling the mutation directly
+        createComment.mutate(
+          {
+            postId,
+            parentId,
+            text: text.trim(),
+          },
+          {
+            onSuccess: () => {
+              setText('')
+              onSuccess?.()
+            },
+          }
+        )
+      }
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit} className="mt-4">
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
+        onKeyDown={handleKeyDown}
         placeholder={parentId ? 'Reply...' : 'Add a comment...'}
         className="w-full p-2 border border-border rounded text-sm resize-none"
         rows={4}
