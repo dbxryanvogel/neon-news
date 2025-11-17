@@ -1,9 +1,11 @@
+import React from 'react'
+
 export function Header() {
   const navItems = ['new', 'past', 'comments', 'ask', 'show', 'jobs', 'submit']
 
   return (
     <header className="bg-primary text-primary-foreground sticky top-0 z-50 border-b border-primary/20">
-      <div className="mx-auto max-w-4xl px-3 py-1.5">
+      <div className="mx-auto max-w-7xl px-1">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1">
@@ -12,17 +14,21 @@ export function Header() {
                 alt="Neon News" 
                 className="w-4 h-4 mr-[]"
               />
-              <span className="text-xs font-semibold">Neon News</span>
+              <span className="text-sm font-semibold">Neon News</span>
             </div>
-            <nav className="hidden sm:flex gap-0.5">
-              {navItems.map((item) => (
-                <a
-                  key={item}
-                  href={`#${item}`}
-                  className="px-1.5 py-0.5 text-xs hover:opacity-80 transition-opacity"
-                >
-                  {item}
-                </a>
+            <nav className="hidden sm:flex items-center gap-0.5">
+              {navItems.map((item, index) => (
+                <React.Fragment key={item}>
+                  <a
+                    href={`#${item}`}
+                    className="px-1.5 py-0.5 text-sm hover:opacity-80 transition-opacity"
+                  >
+                    {item}
+                  </a>
+                  {index < navItems.length - 1 && (
+                    <span className="text-sm opacity-50">|</span>
+                  )}
+                </React.Fragment>
               ))}
             </nav>
           </div>

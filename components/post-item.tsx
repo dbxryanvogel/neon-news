@@ -19,9 +19,18 @@ export function PostItem({
   comments,
 }: PostItemProps) {
   return (
-    <div className="border-b border-border py-1.5 px-3 text-xs bg-card">
-      <div className="flex gap-1.5">
-        <span className="w-6 flex-shrink-0 text-muted-foreground">{rank}.</span>
+    <div className="py-1 text-sm bg-card">
+      <div className="flex items-start gap-1">
+        <span className="w-6 flex-shrink-0 text-muted-foreground text-right mt-0.5">
+          {rank}.
+        </span>
+        <button
+          type="button"
+          className="mt-0.5 text-muted-foreground hover:text-primary leading-none"
+          aria-label="Upvote"
+        >
+          ▲
+        </button>
         <div className="flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1">
@@ -35,10 +44,11 @@ export function PostItem({
               )}
             </div>
           </div>
-          <div className="mt-0.5 flex flex-wrap gap-1 text-xs text-muted-foreground">
-            <span className="font-semibold text-foreground">{points} points</span>
+          <div className="-mt-1 flex flex-wrap gap-1 text-[0.7rem] text-muted-foreground">
+            <span className="text-foreground">{points} points</span>
             <span>by {user}</span>
             <span>{time}</span>
+            <span>|</span>
             <a href="#" className="text-primary hover:text-primary/80">
               {comments} comment{comments !== 1 ? 's' : ''}
             </a>

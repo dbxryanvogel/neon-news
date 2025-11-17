@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       
-      <main className="mx-auto max-w-4xl pt-4">
+      <main className="mx-auto max-w-7xl pt-2">
       <Header />
         <PostsList />
       </main>
