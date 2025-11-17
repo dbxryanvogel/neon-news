@@ -3,6 +3,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@font-face {
+  font-family: 'ES Build Neutral';
+  src: url('/es-build-neutral.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Flipped color scheme: white background with offwhite for posts */
   --background: oklch(1 0 0);

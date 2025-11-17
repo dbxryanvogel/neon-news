@@ -1,114 +1,143 @@
+'use client'
+
+import { usePosts } from '@/lib/hooks/use-posts'
 import { PostItem } from './post-item'
+import { useEffect, useRef } from 'react'
+import { PostFilters } from '@/lib/api/query-keys'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/api/query-keys'
+import { fetchPosts } from '@/lib/api/client'
 
-const mockPosts = [
-  {
-    id: 1,
-    rank: 1,
-    title: 'Compiling Ruby to Machine Language',
-    domain: 'patshaughnessy.net',
-    points: 41,
-    user: 'todsacerdoti',
-    time: '1 hour ago',
-    comments: 1,
-  },
-  {
-    id: 2,
-    rank: 2,
-    title: 'Show HN: I built a synth for my daughter',
-    domain: 'bitspieces.dev',
-    points: 774,
-    user: 'random_moonwalk',
-    time: '8 hours ago',
-    comments: 147,
-  },
-  {
-    id: 3,
-    rank: 3,
-    title: 'Show HN: PrinceJS – 19,200 req/s Bun framework in 2.8 kB (built by a 13yo)',
-    domain: 'princejs.vercel.app',
-    points: 49,
-    user: 'liprince1218',
-    time: '1 hour ago',
-    comments: 19,
-  },
-  {
-    id: 4,
-    rank: 4,
-    title: '"One Student One Chip" Course Homepage',
-    domain: 'oscc.cc',
-    points: 37,
-    user: 'camel-cat',
-    time: '2 hours ago',
-    comments: 9,
-  },
-  {
-    id: 5,
-    rank: 5,
-    title: 'My stages of learning to be a socially normal person',
-    domain: 'sashachapin.substack.com',
-    points: 163,
-    user: 'eattraw',
-    time: '4 hours ago',
-    comments: 64,
-  },
-  {
-    id: 6,
-    rank: 6,
-    title: 'Project Gemini',
-    domain: 'geminprotocol.net',
-    points: 145,
-    user: 'anaisdsis',
-    time: '5 hours ago',
-    comments: 87,
-  },
-  {
-    id: 7,
-    rank: 7,
-    title: 'FreeMDU: Open-source Miele appliance diagnostic tools',
-    domain: 'github.com/medusalix',
-    points: 201,
-    user: 'Medusalix',
-    time: '7 hours ago',
-    comments: 47,
-  },
-  {
-    id: 8,
-    rank: 8,
-    title: 'An official atlas of North Korea',
-    domain: 'cartographersrate.com',
-    points: 120,
-    user: 'specky',
-    time: '2 hours ago',
-    comments: 60,
-  },
-  {
-    id: 9,
-    rank: 9,
-    title: 'Show HN: ESPectre – Motion detection based on Wi-Fi spectre analysis',
-    domain: 'github.com/francescopace',
-    points: 49,
-    user: 'francescopace',
-    time: '2 hours ago',
-    comments: 7,
-  },
-  {
-    id: 10,
-    rank: 10,
-    title: 'WeatherNext 2: Our most advanced weather forecasting model',
-    domain: 'blog.google',
-    points: 126,
-    user: 'meatpatetech',
-    time: '6 hours ago',
-    comments: 48,
-  },
-]
+interface PostsListProps {
+  filters?: PostFilters
+}
 
-export function PostsList() {
+export function PostsList({ filters = {} }: PostsListProps) {
+  const queryClient = useQueryClient()
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    status,
+  } = usePosts(filters)
+
+  const loadMoreRef = useRef<HTMLDivElement>(null)
+  const prefetchingRef = useRef(false)
+
+  // Prefetch next pages ahead when we have data loaded
+  useEffect(() => {
+    if (!data?.pages || data.pages.length === 0 || isFetchingNextPage || prefetchingRef.current) return
+    
+    const loadedPages = data.pages.length
+    const targetPages = 5 // Keep 5 pages loaded ahead
+    const pagesToPrefetch = targetPages - loadedPages
+    
+    // Prefetch additional pages if we have fewer than target
+    if (pagesToPrefetch > 0 && hasNextPage) {
+      prefetchingRef.current = true
+      
+      // Prefetch pages one at a time, waiting for each to complete
+      const prefetchNext = async () => {
+        if (!hasNextPage || isFetchingNextPage) {
+          prefetchingRef.current = false
+          return
+        }
+        
+        try {
+          await fetchNextPage()
+          
+          // Check if we need to prefetch more
+          const currentData = queryClient.getQueryData(queryKeys.posts.list(filters)) as any
+          const currentPages = currentData?.pages?.length || 0
+          
+          if (currentPages < targetPages && hasNextPage) {
+            // Small delay before next prefetch
+            setTimeout(prefetchNext, 100)
+          } else {
+            prefetchingRef.current = false
+          }
+        } catch {
+          prefetchingRef.current = false
+        }
+      }
+      
+      // Start prefetching
+      setTimeout(prefetchNext, 100)
+    } else {
+      prefetchingRef.current = false
+    }
+  }, [data?.pages, hasNextPage, fetchNextPage, isFetchingNextPage, filters, queryClient])
+
+  // Trigger fetch earlier (200px before visible) for smoother scrolling
+  useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchNextPage()
+        }
+      },
+      { threshold: 0.1, rootMargin: '300px' } // Trigger 300px before element is visible
+    )
+
+    const currentRef = loadMoreRef.current
+    if (currentRef) {
+      observer.observe(currentRef)
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef)
+      }
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+
+  if (status === 'pending') {
+    return (
+      <div className="bg-card">
+        {Array.from({ length: 10 }).map((_, i) => (
+          <div key={i} className="py-1 text-sm bg-card animate-pulse">
+            <div className="flex items-start gap-1">
+              <div className="w-6 h-4 bg-muted rounded" />
+              <div className="w-4 h-4 bg-muted rounded" />
+              <div className="flex-1">
+                <div className="h-4 bg-muted rounded w-3/4 mb-1" />
+                <div className="h-3 bg-muted rounded w-1/2" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="bg-card p-4 text-center text-muted-foreground">
+        Failed to load posts. Please try again.
+      </div>
+    )
+  }
+
+  // Flatten all posts from pages and deduplicate by ID
+  const allPosts = data?.pages.flatMap((page) => page.data) || []
+  const uniquePosts = Array.from(
+    new Map(allPosts.map((post) => [post.id, post])).values()
+  )
+  let rank = 1
+
   return (
     <div className="bg-card">
-      {mockPosts.map((post) => (
-        <PostItem key={post.id} {...post} />
+      {uniquePosts.map((post) => (
+        <PostItem key={post.id} post={post} rank={rank++} />
       ))}
+      {hasNextPage && (
+        <div ref={loadMoreRef} className="py-4 text-center text-muted-foreground text-sm">
+          {isFetchingNextPage ? 'Loading more...' : 'Scroll for more'}
+        </div>
+      )}
     </div>
   )
 }
